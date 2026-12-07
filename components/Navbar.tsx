@@ -2,7 +2,7 @@ import { ICONE_PDF, LOGO } from "@/lib/icones";
 import { caminho, prefixo, t, type Idioma } from "@/lib/i18n";
 import { BotaoTema } from "./BotaoTema";
 
-type Props = { idioma: Idioma; caminhoPT: string; mostrarPdf?: boolean };
+type Props = { idioma: Idioma; caminhoPT: string; busca: string; mostrarPdf?: boolean };
 
 function Links({ idioma }: { idioma: Idioma }) {
   const p = prefixo(idioma);
@@ -16,9 +16,9 @@ function Links({ idioma }: { idioma: Idioma }) {
   );
 }
 
-export function Navbar({ idioma, caminhoPT, mostrarPdf }: Props) {
+export function Navbar({ idioma, caminhoPT, busca, mostrarPdf }: Props) {
   const en = idioma === "en";
-  const outro = caminho(en ? "pt" : "en", caminhoPT);
+  const outro = caminho(en ? "pt" : "en", caminhoPT) + busca;
   const hrefLang = en ? "pt-BR" : "en";
   return (
     <>

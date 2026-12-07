@@ -12,7 +12,12 @@ export function ListaTemas({ temas }: { temas: TemaAdmin[] }) {
 
   function executar(acao: () => Promise<unknown>) {
     iniciar(async () => {
-      await acao();
+      try {
+        await acao();
+        setAviso("");
+      } catch {
+        setAviso("Não deu certo. Atualize a página e tente de novo.");
+      }
       router.refresh();
     });
   }

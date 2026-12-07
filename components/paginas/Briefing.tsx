@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { Casca } from "@/components/Casca";
-import { FormBriefing, type RetornoSemJS } from "@/components/FormBriefing";
+import { FormBriefing } from "@/components/FormBriefing";
 import { formularioPublico } from "@/lib/forms";
 import { prefixo, resolver, type Idioma } from "@/lib/i18n";
 import { metadados } from "@/lib/metadados";
@@ -31,7 +31,7 @@ export async function Briefing({ idioma, busca }: { idioma: Idioma; busca: Busca
           <h1>{resolver(idioma, form.titulo)}</h1>
           <p>{resolver(idioma, form.subtitulo)}</p>
         </header>
-        <FormBriefing idioma={idioma} form={form} retorno={briefing as RetornoSemJS} />
+        <FormBriefing idioma={idioma} form={form} retorno={briefing} />
         <p className="briefing__alternativa">
           {en ? "Prefer to talk first? " : "Prefere conversar antes? "}
           <a href={`${prefixo(idioma)}/contato`}>{en ? "Message me on WhatsApp" : "Me chama no WhatsApp"}</a>

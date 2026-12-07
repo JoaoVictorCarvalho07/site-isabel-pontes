@@ -44,14 +44,12 @@ export async function processarBriefing(slug: string, idioma: Idioma, dados: For
     return { tipo: "recusado", valores, motivo: "form.erroGeral" };
   }
 
-  let anexos = 0;
+  const anexos = { salvos: 0, falhas: 0 };
   for (const pergunta of form.perguntas.filter((p) => p.tipo === "file")) {
     const arquivos = dados.getAll(pergunta.chave).filter((item): item is File => item instanceof File);
-    try {
-      anexos += await salvarAnexos(id, pergunta.chave, arquivos);
-    } catch (erro) {
-      console.error("briefing: anexo falhou", { id, erro });
-    }
+    const contagem = await salvarAnexos(id, pergunta.chave, arquivos);
+    anexos.salvos += contagem.salvos;
+    anexos.falhas += contagem.falhas;
   }
 
   console.info("briefing recebido", { form: slug, id, idioma });

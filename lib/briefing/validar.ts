@@ -16,8 +16,14 @@ export function telefoneValido(digitos: string): boolean {
   return false;
 }
 
+function telefoneInternacionalValido(digitos: string): boolean {
+  return digitos.length >= 8 && digitos.length <= 15;
+}
+
 export function contatoValido(valor: string): boolean {
-  return valor.includes("@") ? emailValido(valor) : telefoneValido(valor.replace(/\D/g, ""));
+  if (valor.includes("@")) return emailValido(valor);
+  const digitos = valor.replace(/\D/g, "");
+  return valor.trimStart().startsWith("+") ? telefoneInternacionalValido(digitos) : telefoneValido(digitos);
 }
 
 function erroDe(pergunta: Pergunta, valor: string): string | undefined {

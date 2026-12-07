@@ -165,7 +165,10 @@ export function EditorFormulario({ form, tipos, previa }: Props) {
           obrigatoria: dados.get("obrigatoria") !== null,
           opcoes: texto(dados, "opcoes"),
         }),
-      () => formulario.reset(),
+      () => {
+        formulario.reset();
+        setTipoNovo("text");
+      },
     );
   }
 

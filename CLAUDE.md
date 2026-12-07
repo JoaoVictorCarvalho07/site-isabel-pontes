@@ -20,7 +20,7 @@ As tarefas estão em `docs/plano-reescrita-next.md`. Este arquivo guarda só as 
 - **O Next roda num contêiner Docker** (`node:22-slim`, nome `site-next`), com `--restart unless-stopped`, 1 GB de limite e porta só em loopback (`127.0.0.1:8082`), atrás do Caddy que já existe. Um serviço systemd foi descartado: a VM não tem Node instalado e o `sudo` pede senha, então nada disso seria automatizável.
 - **Vercel descartada:** o plano gratuito proíbe uso comercial, o corpo de request é limitado (o briefing aceita 21 MB) e não há disco para SQLite nem para os anexos.
 - **O build nunca roda na VM.** O workflow `pacote` do GitHub Actions compila num runner linux/arm64, dentro da mesma imagem `node:22-slim`, e publica o pacote standalone como artefato. O `better-sqlite3` não tem binário pronto e é compilado ali.
-- **`npm run implantar`** baixa o pacote do commit atual, envia à VM e roda `deploy/next/subir.sh`, que extrai em `~/apps/site-next/versoes/`, recria o contêiner, espera responder e guarda as três versões mais recentes.
+- **`npm run implantar`** baixa o pacote do commit atual, envia à VM e roda `deploy/next/subir.sh`, que extrai em `~/apps/site-next/versoes/`, recria o contêiner, espera responder e guarda as três versões mais recentes. Se a versão nova não responder, ele volta o contêiner para a versão que estava no ar e apaga a nova, para que o próximo `subir.sh` sem argumento não a escolha de novo.
 - **Na VM, fora do git:** `~/apps/site-next/.env` (segredos, modo 600) e `~/apps/site-next/data/` (banco e anexos, montado em `/dados`).
 - **Backup diário:** o `backup.timer` que já existia chama `~/apps/site-test/backup.sh`, que agora só repassa para `deploy/next/backup.sh`. Esse copia o banco pelo próprio contêiner (API de backup do SQLite) e envia banco e anexos ao bucket `isabel-site-backup` com rclone. Restauração testada em 2026-10-13.
 - **O binário do Go nunca pode abrir o banco do Next:** ao abrir, ele regrava `schema_version = 4`, e o Next tentaria reaplicar as migrações 5 e 6 e não subiria.
@@ -88,7 +88,9 @@ Protótipo descartável de layout + home em Next 16, com o SCSS atual, rodado na
 - **O redirecionamento usa caminho relativo no `Location`.** Atrás do Caddy, `request.nextUrl.origin` é o endereço interno do contêiner (`0.0.0.0:3000`), não o do site.
 - **`useActionState` com `<form action={fn}>` foi descartado:** no envio sem JavaScript o Next 16.4 entra em laço infinito ao renderizar a resposta e trava o processo inteiro.
 - **Sem JavaScript, um erro não devolve os valores digitados** nem aponta o campo; só a mensagem geral. O Go devolvia os dois. Os atributos `required` e `type` já barram o caso comum no navegador.
-- **Anexos:** só os quatro primeiros arquivos, 5 MB cada, tipo decidido pelos bytes (`lib/briefing/tipos.ts`), nome em disco gerado. O que não passa é descartado sem derrubar o envio.
+- **Anexos:** até quatro arquivos válidos, 5 MB cada, tipo decidido pelos bytes (`lib/briefing/tipos.ts`), nome em disco gerado. O que não passa é descartado sem derrubar o envio e não ocupa vaga.
+- **Falha de disco num anexo não derruba o briefing:** as respostas ficam salvas, o visitante vê sucesso e o e-mail da Isabel diz quantas imagens se perderam, para ela pedir de novo.
+- **Contato aceita telefone internacional só com `+`** (8 a 15 dígitos); sem `+`, vale a regra brasileira.
 - **O `reply_to` do aviso é o e-mail do visitante** quando ele informou um; no Go era sempre o da Isabel.
 - **Quebras de linha das respostas são gravadas como LF**; o navegador envia CRLF.
 - O limite do corpo é 22 MB em `next.config.ts` (`serverActions.bodySizeLimit` e `proxyClientMaxBodySize`); o padrão do proxy é 10 MB.
@@ -125,6 +127,7 @@ Protótipo descartável de layout + home em Next 16, com o SCSS atual, rodado na
 - **Fixar no topo usa `sort_order`**; a ordem entre as fixadas se troca por botões de subir e descer, não por arrastar.
 - **Apagar é em dois passos:** a lixeira marca `excluida_em` e tira a foto do site; "apagar de vez" remove as variantes e o original do R2 e a linha do banco.
 - **Tema não se apaga**, só se oculta. O slug nasce do nome e não muda ao renomear.
+- **Ocultar um tema tira as fotos dele do site** (grade "Todos", lightbox e foto da home), não só o botão do filtro. No Go as fotos continuavam aparecendo.
 - **O que precisa ser visto por rotas diferentes fica em `globalThis`** (catálogo de fotos, limitador de envios): cada rota do Next tem a própria cópia dos módulos, então uma variável de módulo invalidada pelo upload não era a mesma lida pela galeria.
 - **Código que monta caminho em disco a partir de variável leva `/* turbopackIgnore: true */`**; sem isso o build empacota o repositório inteiro, inclusive `data/`.
 - **Migrações de esquema** ficam em `lib/migracoes.ts` e rodam ao abrir o banco, pela `schema_version` da tabela `meta`. A versão 5 criou `photos.original` e `photos.excluida_em`; a 6, `layout_imagens` e `sobre_carrossel`. Depois dela o `site sync` do Go não pode mais rodar nesse banco.

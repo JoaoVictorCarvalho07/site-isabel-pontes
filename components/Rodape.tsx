@@ -6,6 +6,10 @@ import { codificar } from "@/lib/url";
 
 const TIKTOK = "https://www.tiktok.com/@isabelpontesfoto";
 
+function anoEmSaoPaulo(): string {
+  return new Intl.DateTimeFormat("en", { timeZone: "America/Sao_Paulo", year: "numeric" }).format(new Date());
+}
+
 export function Rodape({ idioma, colado }: { idioma: Idioma; colado?: boolean }) {
   const en = idioma === "en";
   const p = prefixo(idioma);
@@ -36,7 +40,7 @@ export function Rodape({ idioma, colado }: { idioma: Idioma; colado?: boolean })
         </div>
       </div>
       <div className="rodape__base">
-        <p>{`© ${new Date().getFullYear()} Isabel Pontes · ${t(idioma, "rodape")}`}</p>
+        <p>{`© ${anoEmSaoPaulo()} Isabel Pontes · ${t(idioma, "rodape")}`}</p>
         <a href={`${p}/privacidade`}>{en ? "Privacy policy" : "Política de privacidade"}</a>
       </div>
     </footer>

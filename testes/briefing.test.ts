@@ -34,11 +34,11 @@ test("o nome enviado nunca vira caminho", () => {
   assert.equal(nomeParaExibir("x".repeat(300)).length, 120);
 });
 
-test("contato aceita e-mail ou telefone brasileiro", () => {
-  for (const valido of ["a@b.co", "(41) 99999-8888", "4133334444", "5541999998888", "554133334444"]) {
+test("contato aceita e-mail, telefone brasileiro ou internacional com +", () => {
+  for (const valido of ["a@b.co", "(41) 99999-8888", "4133334444", "5541999998888", "554133334444", "+55 41 99999-8888", "+44 7911 123456", "+49 151 23456789"]) {
     assert.equal(contatoValido(valido), true, valido);
   }
-  for (const invalido of ["a@b", "123", "994199999888", "99941999998888", "@x.com"]) {
+  for (const invalido of ["a@b", "123", "994199999888", "99941999998888", "@x.com", "+1 234", "+1234567890123456"]) {
     assert.equal(contatoValido(invalido), false, invalido);
   }
 });

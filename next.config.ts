@@ -5,6 +5,7 @@ const config: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
   agentRules: false,
+  images: { unoptimized: true },
   serverExternalPackages: ["better-sqlite3", "sharp"],
   experimental: {
     serverActions: { bodySizeLimit: "22mb" },
