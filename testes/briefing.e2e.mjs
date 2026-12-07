@@ -42,7 +42,7 @@ async function preencherFotografia(pagina) {
   assert.equal(await pagina.locator('[name="contato"]').getAttribute("aria-invalid"), "true");
   assert.match(await pagina.locator("#campo-fotografia-contato-erro").textContent(), /WhatsApp com DDD/);
   assert.match(await pagina.locator("#campo-fotografia-tipo-erro").textContent(), /obrigatório/);
-  assert.equal(await pagina.locator(".campo__realerta").count(), 1, "avisa que os anexos precisam ser reenviados");
+  assert.equal(await pagina.locator(".campo__realerta").count(), 0, "com JavaScript os anexos continuam no campo");
   assert.equal(respostas().length, 0, "erro de validacao nao grava");
 
   await preencherFotografia(pagina);
@@ -52,6 +52,8 @@ async function preencherFotografia(pagina) {
     arquivo("desenho.svg", Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'), "image/svg+xml"),
     arquivo("b.jpg", JPEG),
     arquivo("c.jpg", JPEG),
+    arquivo("d.jpg", JPEG),
+    arquivo("e.jpg", JPEG),
   ]);
   await pagina.locator(".form-briefing__enviar").click();
   await pagina.locator(".form-briefing__sucesso").waitFor();
@@ -66,8 +68,8 @@ async function preencherFotografia(pagina) {
   assert.equal(payload.motivacao, "Quero um ensaio de época.\nSegunda linha.");
 
   const salvos = anexos();
-  assert.equal(salvos.length, 2, "so as imagens de verdade entre os 4 primeiros arquivos sao gravadas");
-  assert.deepEqual(salvos.map((a) => a.nome_original), ["segredo.jpg", "b.jpg"]);
+  assert.equal(salvos.length, 4, "arquivo recusado nao ocupa vaga; so as 4 primeiras imagens validas sao gravadas");
+  assert.deepEqual(salvos.map((a) => a.nome_original), ["segredo.jpg", "b.jpg", "c.jpg", "d.jpg"]);
   for (const anexo of salvos) {
     assert.match(anexo.caminho, /^\d{4}\/\d{2}\/\d+-[0-9a-f]{16}\.jpg$/, "nome gerado, dentro da pasta de anexos");
     assert.equal(anexo.mime, "image/jpeg");
@@ -135,6 +137,18 @@ async function preencherFotografia(pagina) {
 }
 
 {
+  const pagina = await abrir("/briefing?briefing=corrija", { javaScriptEnabled: false });
+  assert.equal(await pagina.locator(".form-briefing__erro-geral").textContent(), "Confere os campos marcados abaixo.");
+  assert.equal(await pagina.locator(".campo__realerta").count(), 1, "sem JavaScript avisa que os anexos precisam ser reenviados");
+  await pagina.context().close();
+  for (const lixo of ["__proto__", "constructor", "toString", "qualquer"]) {
+    const resposta = await fetch(`${values.base}/briefing?briefing=${lixo}`);
+    assert.equal(resposta.status, 200, `?briefing=${lixo} nao derruba a pagina`);
+    assert.ok(!(await resposta.text()).includes("form-briefing__erro-geral"), `?briefing=${lixo} nao mostra erro`);
+  }
+}
+
+{
   const robots = await (await fetch(`${values.base}/robots.txt`)).text();
   assert.match(robots, /Disallow: \/admin/);
   assert.match(robots, /Sitemap: http.*\/sitemap\.xml/);
@@ -145,7 +159,7 @@ async function preencherFotografia(pagina) {
   assert.ok(!sitemap.includes("/admin"));
 }
 
-assert.equal(readdirSync("data/teste-uploads", { recursive: true }).filter((f) => String(f).endsWith(".jpg")).length, 2);
+assert.equal(readdirSync("data/teste-uploads", { recursive: true }).filter((f) => String(f).endsWith(".jpg")).length, 4);
 await navegador.close();
 banco.close();
 console.log("briefing ok");

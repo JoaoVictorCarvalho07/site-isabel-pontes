@@ -6,11 +6,17 @@ import { MAXIMO_ARQUIVOS, TAMANHO_MAXIMO_ARQUIVO } from "@/lib/briefing/tipos";
 import type { Formulario, Pergunta } from "@/lib/forms";
 import { prefixo, resolver, t, type Idioma } from "@/lib/i18n";
 
-export type RetornoSemJS = "enviado" | "corrija" | "espere" | "erro" | undefined;
+type RetornoSemJS = "enviado" | "corrija" | "espere" | "erro" | undefined;
 
-type Props = { idioma: Idioma; form: Formulario; retorno?: RetornoSemJS };
+type Props = { idioma: Idioma; form: Formulario; retorno?: string | string[] };
 
 const MENSAGEM_RETORNO = { corrija: "form.corrija", espere: "form.muitosEnvios", erro: "form.erroGeral" } as const;
+
+function lerRetorno(valor: string | string[] | undefined): RetornoSemJS {
+  if (valor === "enviado") return valor;
+  if (typeof valor === "string" && Object.hasOwn(MENSAGEM_RETORNO, valor)) return valor as keyof typeof MENSAGEM_RETORNO;
+  return undefined;
+}
 
 function estadoInicial(idioma: Idioma, retorno: RetornoSemJS): EstadoBriefing {
   if (retorno === "enviado") return { enviado: true, erros: {} };
@@ -18,9 +24,9 @@ function estadoInicial(idioma: Idioma, retorno: RetornoSemJS): EstadoBriefing {
   return { enviado: false, erros: {} };
 }
 
-type CampoProps = { idioma: Idioma; slug: string; pergunta: Pergunta; erro?: string; houveErro: boolean };
+type CampoProps = { idioma: Idioma; slug: string; pergunta: Pergunta; erro?: string; reanexar: boolean };
 
-function Campo({ idioma, slug, pergunta, erro, houveErro }: CampoProps) {
+function Campo({ idioma, slug, pergunta, erro, reanexar }: CampoProps) {
   const id = `campo-${slug}-${pergunta.chave}`;
   const rotulo = resolver(idioma, pergunta.label);
   const ajuda = resolver(idioma, pergunta.ajuda);
@@ -50,7 +56,7 @@ function Campo({ idioma, slug, pergunta, erro, houveErro }: CampoProps) {
       {pergunta.tipo === "file" && (
         <>
           <input {...comum} type="file" accept="image/*" multiple />
-          {houveErro && <small className="campo__realerta">{t(idioma, "form.reanexar")}</small>}
+          {reanexar && <small className="campo__realerta">{t(idioma, "form.reanexar")}</small>}
         </>
       )}
       {pergunta.tipo !== "textarea" && pergunta.tipo !== "select" && pergunta.tipo !== "file" && (
@@ -76,11 +82,13 @@ function anexosGrandesDemais(dados: FormData): boolean {
 }
 
 export function FormBriefing({ idioma, form, retorno }: Props) {
-  const [estado, setEstado] = useState(() => estadoInicial(idioma, retorno));
+  const [estado, setEstado] = useState(() => estadoInicial(idioma, lerRetorno(retorno)));
+  const [reanexar, setReanexar] = useState(() => Object.keys(estado.erros).length > 0);
   const [enviando, iniciar] = useTransition();
 
   function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
+    setReanexar(false);
     const dados = new FormData(evento.currentTarget);
     if (anexosGrandesDemais(dados)) {
       setEstado({ enviado: false, erros: { _geral: t(idioma, "form.arquivoGrande") } });
@@ -126,7 +134,7 @@ export function FormBriefing({ idioma, form, retorno }: Props) {
           </p>
         )}
         {form.perguntas.map((pergunta) => (
-          <Campo key={pergunta.id} idioma={idioma} slug={form.slug} pergunta={pergunta} erro={estado.erros[pergunta.chave]} houveErro={houveErro} />
+          <Campo key={pergunta.id} idioma={idioma} slug={form.slug} pergunta={pergunta} erro={estado.erros[pergunta.chave]} reanexar={reanexar} />
         ))}
         <div className="campo-armadilha" aria-hidden="true">
           <label htmlFor={`website-${form.slug}`}>Não preencha este campo</label>

@@ -1,9 +1,10 @@
 import { randomBytes } from "node:crypto";
-import { apagar, gravar, objetoDaUrl, urlPublica } from "../armazenamento";
+import { apagar, objetoDaUrl, urlPublica } from "../armazenamento";
 import { banco } from "../banco";
 import { farejarTipo } from "../briefing/tipos";
 import { invalidarCatalogo } from "../fotos";
 import { processarImagem } from "./imagem";
+import { desfazerGravados, gravarRegistrando, type ObjetoGravado } from "./gravados";
 import { slugificar } from "./slug";
 
 export const TAMANHO_MAXIMO_FOTO = 40 * 1024 * 1024;
@@ -79,25 +80,32 @@ export async function adicionarFoto(nomeEnviado: string, bytes: Uint8Array, tema
   const original = `originais/${tema}/${nome}${tipo.extensao}`;
   const objetos = Object.fromEntries(imagem.variantes.map(({ pasta }) => [pasta, `variants/${pasta}/${tema}/${nome}.avif`]));
 
-  await gravar("originais", original, bytes, tipo.mime);
-  for (const { pasta, bytes: variante } of imagem.variantes) await gravar("publico", objetos[pasta], variante, "image/avif");
+  const gravados: ObjetoGravado[] = [];
+  let gravada;
+  try {
+    await gravarRegistrando(gravados, "originais", original, bytes, tipo.mime);
+    for (const { pasta, bytes: variante } of imagem.variantes) await gravarRegistrando(gravados, "publico", objetos[pasta], variante, "image/avif");
 
-  const gravada = banco()
-    .prepare(
-      `INSERT INTO photos (key, tema_slug, w, h, grid, grid2x, full, lqip, original)
+    gravada = banco()
+      .prepare(
+        `INSERT INTO photos (key, tema_slug, w, h, grid, grid2x, full, lqip, original)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      `${tema}/${nome}${tipo.extensao}`,
-      tema,
-      imagem.w,
-      imagem.h,
-      urlPublica(objetos.grid400),
-      urlPublica(objetos.grid800),
-      urlPublica(objetos.full1600),
-      imagem.lqip,
-      original,
-    );
+      )
+      .run(
+        `${tema}/${nome}${tipo.extensao}`,
+        tema,
+        imagem.w,
+        imagem.h,
+        urlPublica(objetos.grid400),
+        urlPublica(objetos.grid800),
+        urlPublica(objetos.full1600),
+        imagem.lqip,
+        original,
+      );
+  } catch (erro) {
+    await desfazerGravados(gravados);
+    throw erro;
+  }
   invalidarCatalogo();
   return buscarFoto(Number(gravada.lastInsertRowid));
 }

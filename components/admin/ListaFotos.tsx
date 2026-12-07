@@ -14,10 +14,16 @@ export function ListaFotos({ fotos, temas, lixeira }: Props) {
   const [ocupado, iniciar] = useTransition();
   const [tema, setTema] = useState("");
   const [situacao, setSituacao] = useState("");
+  const [aviso, setAviso] = useState("");
 
   function executar(acao: () => Promise<unknown>) {
     iniciar(async () => {
-      await acao();
+      try {
+        await acao();
+        setAviso("");
+      } catch {
+        setAviso("Não deu certo. A foto pode já ter sido alterada ou apagada, ou o armazenamento está fora do ar. Atualize a página e tente de novo.");
+      }
       router.refresh();
     });
   }
@@ -34,6 +40,11 @@ export function ListaFotos({ fotos, temas, lixeira }: Props) {
 
   return (
     <>
+      {aviso && (
+        <p className="adm-aviso" role="alert">
+          {aviso}
+        </p>
+      )}
       <div className="adm-filtros">
         <select className="adm-campo" aria-label="Filtrar por tema" value={tema} onChange={(evento) => setTema(evento.target.value)}>
           <option value="">Todos os temas</option>

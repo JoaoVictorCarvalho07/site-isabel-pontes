@@ -38,6 +38,7 @@ function montar(dia: string): Catalogo {
       `SELECT id, tema_slug AS tema, w, h, grid, grid2x, full, lqip, alt, sort_order AS ordem
          FROM photos
         WHERE published = 1 AND excluida_em IS NULL
+          AND tema_slug IN (SELECT slug FROM temas WHERE visible = 1)
         ORDER BY sort_order IS NULL, sort_order, tema_slug, id`,
     )
     .all() as Foto[];

@@ -74,6 +74,14 @@ function contarRespostas(slug: string): Map<string, number> {
       continue;
     }
   }
+  const anexos = banco()
+    .prepare(
+      `SELECT f.campo, count(DISTINCT f.submission_id) AS n
+         FROM submission_files f JOIN submissions s ON s.id = f.submission_id
+        WHERE s.form = ? GROUP BY f.campo`,
+    )
+    .all(slug) as { campo: string; n: number }[];
+  for (const { campo, n } of anexos) contagem.set(campo, (contagem.get(campo) ?? 0) + n);
   return contagem;
 }
 
